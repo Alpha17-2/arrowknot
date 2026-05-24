@@ -53,3 +53,8 @@ firebase-debug.log
 firestore-debug.log
 database-debug.log
 ui-debug.log
+
+# Signing — never commit
+*.jks
+*.keystore
+key.properties
