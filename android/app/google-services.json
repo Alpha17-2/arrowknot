@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "554375624826",
+    "project_id": "arrowknot",
+    "storage_bucket": "arrowknot.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:554375624826:android:727ec071b046121b9a63c3",
+        "android_client_info": {
+          "package_name": "com.starcoding.arrowknot"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "554375624826-rs1f7fvmio7vunr6jbq8npv1fb1igmbv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.starcoding.arrowknot",
+            "certificate_hash": "0967f01ddf13e06b7979650fdb863e16b67d3d6b"
+          }
+        },
+        {
+          "client_id": "554375624826-prdisktcggco457140nu6oo2s0i7hc7o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBoD0mxMsUdn4bmJfPLRspUJxwwlH-1FNc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "554375624826-prdisktcggco457140nu6oo2s0i7hc7o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

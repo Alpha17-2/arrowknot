@@ -1,0 +1,31 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "users",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "rankedGamesPlayed", "order": "ASCENDING" },
+        { "fieldPath": "bannedUntil",       "order": "ASCENDING" },
+        { "fieldPath": "elo",               "order": "DESCENDING" },
+        { "fieldPath": "uid",               "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "rankedQueue",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "elo",         "order": "ASCENDING" },
+        { "fieldPath": "enqueuedAt",  "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "levelProgress",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tier",           "order": "ASCENDING" },
+        { "fieldPath": "firstClearedAt", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

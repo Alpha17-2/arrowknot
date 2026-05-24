@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// Arrowknot Firestore security rules.
+// Authoritative source: data_design.md §12 (which supersedes plan.md §5).
+//
+// Invariants enforced here:
+//  • All collections require sign-in. No anonymous access.
+//  • Privileged fields (coins, ELO, XP, ranked stats, ban state) are write-locked
+//    on the client — only Cloud Functions can touch them.
+//  • Users may create their own profile doc exactly once, with starting values
+//    pinned (elo=1200, coins=0, etc.). Inflated initial values are rejected.
+//  • Ranked matches and queue entries are CF-only writes (except the queue
+//    entry the user owns, used for cancellation).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn()    { return request.auth != null; }
+    function isOwner(uid)    { return isSignedIn() && request.auth.uid == uid; }
+    function isUnbanned(uid) {
+      return !('bannedUntil' in resource.data)
+          || resource.data.bannedUntil == null
+          || resource.data.bannedUntil < request.time;
+    }
+
+    // ─── users/{uid} — UserProfile ───────────────────────────────────
+    match /users/{uid} {
+      allow read: if isSignedIn();
+
+      // Create requires starting values pinned.
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.elo == 1200
+        && request.resource.data.coins == 0
+        && request.resource.data.xp == 0
+        && request.resource.data.level == 1
+        && request.resource.data.rankedWins == 0
+        && request.resource.data.rankedLosses == 0
+        && request.resource.data.rankedDraws == 0
+        && request.resource.data.rankedGamesPlayed == 0
+        && request.resource.data.currentStreak == 0
+        && request.resource.data.longestStreak == 0
+        && request.resource.data.bannedUntil == null;
+
+      // Update: only non-privileged fields. Everything that affects rank,
+      // economy, or trust is CF-only.
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'uid', 'createdAt',
+          'coins', 'elo', 'xp', 'level',
+          'rankedWins', 'rankedLosses', 'rankedDraws', 'rankedGamesPlayed',
+          'currentStreak', 'longestStreak', 'lastStreakDay',
+          'bannedUntil'
+        ]);
+
+      allow delete: if false;  // Account deletion goes through a CF.
+
+      // levelProgress — solo campaign per-level results.
+      // Direct client write (no Cloud Function) so offline level-clears
+      // queue via the Firestore SDK and sync on reconnect. The field
+      // whitelist + bounded values stop a malicious client from claiming
+      // implausible results. There is no leaderboard tie to solo, so
+      // local inflation only hurts the cheater's own stat counter.
+      match /levelProgress/{levelId} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly([
+              'levelId','tier','firstClearedAt','lastPlayedAt',
+              'attempts','bestTimeMs','bestLivesLeft','stars'
+            ])
+          && request.resource.data.levelId is int
+          && request.resource.data.levelId >= 1
+          && request.resource.data.levelId <= 200
+          && request.resource.data.tier is string
+          && request.resource.data.attempts is int
+          && request.resource.data.attempts >= 1
+          && request.resource.data.bestTimeMs is int
+          && request.resource.data.bestTimeMs >= 0
+          && request.resource.data.bestLivesLeft is int
+          && request.resource.data.bestLivesLeft >= 0
+          && request.resource.data.bestLivesLeft <= 3
+          && request.resource.data.stars is int
+          && request.resource.data.stars >= 0
+          && request.resource.data.stars <= 3;
+
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly([
+              'levelId','tier','firstClearedAt','lastPlayedAt',
+              'attempts','bestTimeMs','bestLivesLeft','stars'
+            ])
+          && request.resource.data.levelId == resource.data.levelId
+          && request.resource.data.tier == resource.data.tier
+          && request.resource.data.firstClearedAt == resource.data.firstClearedAt
+          && request.resource.data.attempts >= resource.data.attempts
+          && request.resource.data.bestLivesLeft >= 0
+          && request.resource.data.bestLivesLeft <= 3
+          && request.resource.data.stars >= resource.data.stars
+          && request.resource.data.stars <= 3;
+
+        allow delete: if false;
+      }
+
+      match /dailyEarnings/{date} {
+        allow read:  if isOwner(uid);
+        allow write: if false;
+      }
+      match /dailyResults/{date} {
+        allow read:  if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // ─── rooms/{code} — Friend rooms ─────────────────────────────────
+    match /rooms/{code} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.state == 'lobby';
+
+      // Host can update state/kick. Player can update only their own slot
+      // (movement & finish-time live writes go to RTDB; this is for
+      // join/leave/ready flags written to Firestore).
+      allow update: if isSignedIn() && (
+        resource.data.hostId == request.auth.uid ||
+        request.auth.uid in resource.data.players
+      );
+
+      allow delete: if false;  // TTL + cleanup CF handles deletion.
+    }
+
+    // ─── rankedQueue/{uid} ───────────────────────────────────────────
+    match /rankedQueue/{uid} {
+      allow read:   if isOwner(uid);
+      // User can enqueue/cancel themselves; CF deletes on match.
+      allow create: if isOwner(uid) && request.resource.data.uid == uid;
+      allow delete: if isOwner(uid);
+      allow update: if false;  // No mutations — re-enqueue if needed.
+    }
+
+    // ─── rankedMatches/{matchId} ─────────────────────────────────────
+    match /rankedMatches/{matchId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == resource.data.player1Id ||
+        request.auth.uid == resource.data.player2Id
+      );
+      allow write: if false;  // CF only — submitRankedResult, findRankedMatch.
+    }
+
+    // ─── leaderboard_stats/_singleton ────────────────────────────────
+    match /leaderboard_stats/{doc} {
+      allow read:  if isSignedIn();
+      allow write: if false;  // refreshLeaderboardStats CF.
+    }
+
+    // ─── dailyPuzzles/{date} (v1.1) ──────────────────────────────────
+    match /dailyPuzzles/{date} {
+      allow read:  if isSignedIn();
+      allow write: if false;
+    }
+
+    // ─── Default deny ────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

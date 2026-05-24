@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "liveRooms": {
+      "$roomCode": {
+        ".read":  "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid",
+          "arrowsCleared": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "livesLeft":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "lastUpdate":    { ".validate": "newData.val() == now" },
+          "presence": {
+            "online":   { ".validate": "newData.isBoolean()" },
+            "lastSeen": { ".validate": "newData.val() == now" }
+          }
+        }
+      }
+    },
+    "liveRanked": {
+      "$matchId": {
+        ".read":  "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid",
+          "arrowsCleared": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "livesLeft":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "lastUpdate":    { ".validate": "newData.val() == now" },
+          "presence": {
+            "online":   { ".validate": "newData.isBoolean()" },
+            "lastSeen": { ".validate": "newData.val() == now" }
+          }
+        }
+      }
+    }
+  }
+}
