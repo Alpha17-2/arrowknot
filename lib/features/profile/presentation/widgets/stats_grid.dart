@@ -11,6 +11,8 @@ class ProfileStat {
     required this.value,
     required this.label,
     this.suffix,
+    this.comingSoon = false,
+    this.onTap,
   });
 
   final IconData icon;
@@ -20,6 +22,12 @@ class ProfileStat {
 
   /// Small unit after the value, rendered smaller. e.g. `12` + `d`, `14` + `s`.
   final String? suffix;
+
+  /// When true, the tile renders a "soon" pill overlay so users see the
+  /// stat is a placeholder, not a real zero/dash from the server.
+  final bool comingSoon;
+
+  final VoidCallback? onTap;
 }
 
 /// 2×2 grid of stat tiles. Pass exactly 4 stats — anything else falls
@@ -51,7 +59,7 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = context.scale;
-    return Container(
+    final card = Container(
       padding: EdgeInsets.all(14 * scale),
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -103,6 +111,44 @@ class _StatTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    final body = stat.comingSoon
+        ? Stack(
+            children: [
+              card,
+              Positioned(
+                top: 8 * scale,
+                right: 8 * scale,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 6 * scale,
+                    vertical: 2 * scale,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'soon',
+                    style: TextStyle(
+                      fontSize: context.sp(9),
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textHint,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : card;
+
+    if (stat.onTap == null) return body;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: stat.onTap,
+      child: body,
     );
   }
 }

@@ -19,8 +19,9 @@ import '../widgets/xp_progress_card.dart';
 /// Profile tab. Composes the gradient header, XP progress, stats grid,
 /// badges row, account list, and the destructive "delete account" CTA.
 ///
-/// Stats come from [userProfileControllerProvider]. Badges + best-time
-/// stay stubbed for now — they need schema fields not yet in `users/`.
+/// Stats come from [userProfileControllerProvider] / [soloProgressProvider].
+/// Badges + best-time are placeholders shown with a "soon" affordance —
+/// they need schema fields not yet in `users/` and `levelProgress/`.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -64,37 +65,20 @@ class ProfileScreen extends ConsumerWidget {
         value: rankedWonLabel,
         label: 'ranked won',
       ),
-      // TODO(profile): best solo time isn't tracked at the root of the
-      // profile doc; derive from levelProgress when that flow ships.
-      const ProfileStat(
+      // best solo time isn't tracked at the root of the profile doc;
+      // derive from levelProgress when that flow ships.
+      ProfileStat(
         icon: Icons.timer_rounded,
         iconColor: AppColors.yellow,
         value: '—',
         label: 'best time',
+        comingSoon: true,
+        onTap: () => _comingSoon(context, 'Best time tracking'),
       ),
     ];
-    final badges = [
-      const ProfileBadge.unlocked(
-        icon: Icons.star_rounded,
-        background: AppColors.yellow,
-        foreground: AppColors.textOnYellow,
-      ),
-      const ProfileBadge.unlocked(
-        icon: Icons.flash_on_rounded,
-        background: AppColors.teal,
-        foreground: AppColors.textInverse,
-      ),
-      const ProfileBadge.unlocked(
-        icon: Icons.workspace_premium_rounded,
-        background: AppColors.coral,
-        foreground: AppColors.textInverse,
-      ),
-      const ProfileBadge.locked(),
-      const ProfileBadge.locked(),
-      const ProfileBadge.locked(),
-    ];
-    const unlockedBadges = 3;
-    const totalBadges = 12;
+    // Badges have no backing schema yet; render all six as locked
+    // placeholders so we don't show fake unlock state to real users.
+    final badges = List<ProfileBadge>.filled(6, const ProfileBadge.locked());
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -128,14 +112,15 @@ class ProfileScreen extends ConsumerWidget {
                   SizedBox(height: 12 * context.scale),
                   StatsGrid(stats: stats),
                   SizedBox(height: 22 * context.scale),
-                  _SectionHeader(
+                  const _SectionHeader(
                     label: 'BADGES',
-                    trailing: '$unlockedBadges / $totalBadges',
+                    trailing: 'soon',
                   ),
                   SizedBox(height: 12 * context.scale),
                   BadgesRow(
                     badges: badges,
-                    unlockedCount: unlockedBadges,
+                    unlockedCount: 0,
+                    onTap: () => _comingSoon(context, 'Badges'),
                   ),
                   SizedBox(height: 22 * context.scale),
                   const _SectionHeader(label: 'ACCOUNT'),

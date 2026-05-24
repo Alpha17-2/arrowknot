@@ -31,11 +31,16 @@ class BadgesRow extends StatelessWidget {
   const BadgesRow({
     required this.badges,
     required this.unlockedCount,
+    this.onTap,
     super.key,
   });
 
   final List<ProfileBadge> badges;
   final int unlockedCount;
+
+  /// Tapping any tile fires this. Wired by the profile screen to show
+  /// a "coming soon" snackbar while the badges backend isn't built.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +57,15 @@ class BadgesRow extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         itemCount: badges.length,
         separatorBuilder: (_, _) => SizedBox(width: 10 * scale),
-        itemBuilder: (_, i) => Center(child: _BadgeTile(badge: badges[i])),
+        itemBuilder: (_, i) {
+          final tile = Center(child: _BadgeTile(badge: badges[i]));
+          if (onTap == null) return tile;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: tile,
+          );
+        },
       ),
     );
   }
