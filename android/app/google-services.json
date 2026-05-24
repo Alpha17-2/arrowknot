@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "554375624826-ed7hmad034ui2285tgo5j1la9l02hdd0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.starcoding.arrowknot",
+            "certificate_hash": "9925b6d5411867ffd9b0488d2dad1bf70a996f90"
+          }
+        },
+        {
           "client_id": "554375624826-rs1f7fvmio7vunr6jbq8npv1fb1igmbv.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
